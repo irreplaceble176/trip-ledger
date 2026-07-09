@@ -1,0 +1,1259 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>旅程帳本</title>
+<meta name="description" content="旅行行程規劃與多人分帳記帳工具">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0f3d3e">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="旅程帳本">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#16232b;
+    --deep-teal:#0f3d3e;
+    --teal:#2e7d7a;
+    --paper:#f6f3ea;
+    --paper-dim:#ece7d8;
+    --gold:#c8952f;
+    --coral:#d9502f;
+    --green:#3f7d54;
+    --line:#d8d0bb;
+    --card:#fffdf7;
+    --shadow: 0 2px 10px rgba(15,61,62,0.08);
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    font-family:'Inter',sans-serif;
+    background:var(--paper);
+    color:var(--ink);
+    -webkit-font-smoothing:antialiased;
+  }
+  .app{
+    max-width:640px;
+    margin:0 auto;
+    min-height:100vh;
+    background:var(--paper);
+    display:flex;
+    flex-direction:column;
+  }
+  /* Header */
+  header{
+    background:var(--deep-teal);
+    color:var(--paper);
+    padding:22px 20px 0 20px;
+    position:relative;
+    overflow:hidden;
+  }
+  header::after{
+    content:"";
+    position:absolute;
+    left:0;right:0;bottom:0;
+    height:10px;
+    background-image: radial-gradient(circle at 10px 0, transparent 6px, var(--deep-teal) 6.5px);
+    background-size:20px 10px;
+    background-repeat:repeat-x;
+    transform:translateY(1px);
+  }
+  .brand{
+    display:flex;
+    align-items:baseline;
+    justify-content:space-between;
+    gap:12px;
+  }
+  .brand h1{
+    font-family:'Fraunces',serif;
+    font-weight:600;
+    font-size:26px;
+    margin:0;
+    letter-spacing:0.2px;
+  }
+  .brand .stamp{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11px;
+    letter-spacing:1.5px;
+    border:1px solid rgba(246,243,234,0.5);
+    padding:4px 8px;
+    border-radius:20px;
+    opacity:0.85;
+    white-space:nowrap;
+  }
+  .trip-name{
+    background:transparent;
+    border:none;
+    color:var(--paper);
+    font-family:'Inter',sans-serif;
+    font-size:14px;
+    opacity:0.85;
+    padding:4px 0 16px 0;
+    width:100%;
+    outline:none;
+  }
+  .trip-name::placeholder{color:rgba(246,243,234,0.6);}
+  nav.tabs{
+    display:flex;
+    gap:4px;
+    padding:0 20px;
+    margin-top:6px;
+  }
+  nav.tabs button{
+    flex:1;
+    background:rgba(246,243,234,0.08);
+    border:none;
+    color:rgba(246,243,234,0.75);
+    font-family:'Inter',sans-serif;
+    font-weight:600;
+    font-size:14px;
+    padding:12px 0 14px 0;
+    border-radius:10px 10px 0 0;
+    cursor:pointer;
+    transition:all .15s ease;
+  }
+  nav.tabs button.active{
+    background:var(--paper);
+    color:var(--deep-teal);
+  }
+
+  main{ flex:1; padding:20px 16px 90px 16px; }
+  .hidden{display:none !important;}
+
+  /* Section headings */
+  .section-title{
+    font-family:'Fraunces',serif;
+    font-size:15px;
+    font-weight:600;
+    color:var(--deep-teal);
+    margin:22px 4px 10px 4px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+  }
+  .section-title:first-child{margin-top:0;}
+
+  /* Day card */
+  .day-card{
+    background:var(--card);
+    border:1px solid var(--line);
+    border-radius:14px;
+    margin-bottom:16px;
+    box-shadow:var(--shadow);
+    overflow:hidden;
+  }
+  .day-head{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    padding:12px 14px;
+    background:var(--paper-dim);
+    border-bottom:1px dashed var(--line);
+  }
+  .day-head input[type="date"]{
+    border:none;
+    background:transparent;
+    font-family:'IBM Plex Mono',monospace;
+    font-weight:600;
+    font-size:14px;
+    color:var(--deep-teal);
+  }
+  .day-head .day-label{
+    font-family:'Fraunces',serif;
+    font-size:13px;
+    color:var(--teal);
+    font-weight:600;
+  }
+  .icon-btn{
+    border:none;
+    background:none;
+    cursor:pointer;
+    color:var(--teal);
+    font-size:16px;
+    padding:4px 6px;
+    line-height:1;
+  }
+  .icon-btn.danger{color:var(--coral);}
+
+  .item-row{
+    display:flex;
+    padding:12px 14px;
+    gap:12px;
+    border-bottom:1px solid var(--line);
+    position:relative;
+  }
+  .item-row:last-of-type{border-bottom:none;}
+  .item-time{
+    font-family:'IBM Plex Mono',monospace;
+    font-weight:600;
+    font-size:13px;
+    color:var(--gold);
+    min-width:46px;
+    padding-top:2px;
+  }
+  .item-body{flex:1; min-width:0;}
+  .item-title{font-weight:600; font-size:14.5px; color:var(--ink);}
+  .item-loc{font-size:13px; color:#5a6b6b; margin-top:2px;}
+  .item-note{font-size:12.5px; color:#8a8375; margin-top:3px; font-style:italic;}
+  .item-attach-badge{
+    display:inline-flex;
+    align-items:center;
+    gap:3px;
+    font-size:11.5px;
+    color:var(--teal);
+    margin-top:5px;
+    font-weight:600;
+    cursor:pointer;
+    background:var(--paper-dim);
+    border-radius:12px;
+    padding:2px 8px;
+  }
+  .item-actions{
+    display:flex;
+    flex-direction:column;
+    align-items:flex-end;
+    gap:6px;
+    margin-left:6px;
+  }
+  .nav-link{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11.5px;
+    color:var(--teal);
+    text-decoration:none;
+    border:1px solid var(--teal);
+    border-radius:20px;
+    padding:3px 9px;
+    white-space:nowrap;
+  }
+  .nav-link:active{opacity:0.7;}
+  .row-mini-actions{display:flex; gap:2px;}
+
+  .add-item-btn, .add-day-btn, .add-expense-btn{
+    display:block;
+    width:100%;
+    background:none;
+    border:1.5px dashed var(--teal);
+    color:var(--teal);
+    font-family:'Inter',sans-serif;
+    font-weight:600;
+    font-size:13.5px;
+    padding:10px;
+    border-radius:10px;
+    cursor:pointer;
+    margin-top:4px;
+  }
+  .add-day-btn{border-color:var(--gold); color:var(--gold); margin-top:6px;}
+
+  /* Members chips */
+  .members-row{display:flex; flex-wrap:wrap; gap:8px; margin-bottom:6px;}
+  .chip{
+    background:var(--card);
+    border:1px solid var(--line);
+    border-radius:20px;
+    padding:6px 12px;
+    font-size:13px;
+    font-weight:600;
+    display:flex;
+    align-items:center;
+    gap:6px;
+    color:var(--deep-teal);
+  }
+  .chip button{
+    border:none; background:none; color:var(--coral); cursor:pointer; font-size:13px; padding:0;
+  }
+  .add-chip{
+    display:flex;
+    gap:6px;
+    align-items:center;
+  }
+  .add-chip input{
+    border:1px solid var(--line);
+    border-radius:20px;
+    padding:6px 12px;
+    font-size:13px;
+    font-family:'Inter',sans-serif;
+    width:120px;
+  }
+  .add-chip button{
+    background:var(--deep-teal);
+    color:var(--paper);
+    border:none;
+    border-radius:20px;
+    padding:7px 14px;
+    font-size:13px;
+    font-weight:600;
+    cursor:pointer;
+  }
+
+  /* Balance / ledger */
+  .balance-card{
+    background:var(--card);
+    border:1px solid var(--line);
+    border-radius:14px;
+    box-shadow:var(--shadow);
+    padding:14px;
+    margin-bottom:16px;
+  }
+  .balance-row{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    padding:8px 2px;
+    border-bottom:1px solid var(--line);
+    font-family:'IBM Plex Mono',monospace;
+    font-size:13.5px;
+  }
+  .balance-row:last-child{border-bottom:none;}
+  .balance-name{font-family:'Inter',sans-serif; font-weight:600; font-size:14px; color:var(--ink);}
+  .amt-pos{color:var(--green); font-weight:600;}
+  .amt-neg{color:var(--coral); font-weight:600;}
+  .amt-zero{color:#8a8375;}
+
+  .settle-row{
+    display:flex;
+    align-items:center;
+    gap:8px;
+    padding:9px 4px;
+    font-size:13.5px;
+    border-bottom:1px solid var(--line);
+  }
+  .settle-row:last-child{border-bottom:none;}
+  .settle-arrow{color:var(--gold); font-weight:700;}
+  .settle-amt{
+    margin-left:auto;
+    font-family:'IBM Plex Mono',monospace;
+    font-weight:700;
+    color:var(--deep-teal);
+  }
+
+  /* Expense ledger rows */
+  .expense-row{
+    background:var(--card);
+    border:1px solid var(--line);
+    border-radius:12px;
+    padding:12px 14px;
+    margin-bottom:10px;
+    box-shadow:var(--shadow);
+  }
+  .expense-top{display:flex; justify-content:space-between; align-items:flex-start; gap:10px;}
+  .expense-desc{font-weight:600; font-size:14.5px;}
+  .expense-amt{font-family:'IBM Plex Mono',monospace; font-weight:700; font-size:15px; color:var(--deep-teal); white-space:nowrap;}
+  .expense-meta{font-size:12.5px; color:#5a6b6b; margin-top:4px; line-height:1.5;}
+  .expense-bottom{display:flex; justify-content:space-between; align-items:center; margin-top:8px;}
+  .expense-date{font-family:'IBM Plex Mono',monospace; font-size:11px; color:#9a9484;}
+
+  /* Modal */
+  .overlay{
+    position:fixed; inset:0; background:rgba(15,35,35,0.45);
+    display:flex; align-items:flex-end; justify-content:center;
+    z-index:50;
+  }
+  .modal{
+    background:var(--paper);
+    width:100%; max-width:640px;
+    border-radius:18px 18px 0 0;
+    padding:20px 20px 26px 20px;
+    max-height:85vh;
+    overflow-y:auto;
+  }
+  .modal h3{
+    font-family:'Fraunces',serif;
+    color:var(--deep-teal);
+    margin:0 0 14px 0;
+    font-size:19px;
+  }
+  .field{margin-bottom:14px;}
+  .field label{
+    display:block;
+    font-size:12.5px;
+    font-weight:600;
+    color:var(--teal);
+    margin-bottom:5px;
+    text-transform:uppercase;
+    letter-spacing:0.4px;
+  }
+  .field input[type="text"], .field input[type="number"], .field input[type="time"], .field input[type="date"], .field select, .field textarea{
+    width:100%;
+    border:1px solid var(--line);
+    border-radius:8px;
+    padding:10px 12px;
+    font-family:'Inter',sans-serif;
+    font-size:14.5px;
+    background:var(--card);
+    color:var(--ink);
+  }
+  .split-grid{display:flex; flex-wrap:wrap; gap:8px;}
+  .split-opt{
+    border:1.5px solid var(--line);
+    border-radius:20px;
+    padding:6px 12px;
+    font-size:13px;
+    cursor:pointer;
+    user-select:none;
+  }
+  .split-opt.on{background:var(--teal); border-color:var(--teal); color:#fff; font-weight:600;}
+
+  /* Attachments */
+  .attach-list{display:flex; flex-wrap:wrap; gap:10px; margin-bottom:10px;}
+  .attach-card{
+    width:84px;
+    position:relative;
+  }
+  .attach-thumb{
+    width:84px; height:84px;
+    border-radius:10px;
+    border:1px solid var(--line);
+    background:var(--card);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    overflow:hidden;
+    font-size:26px;
+    cursor:pointer;
+  }
+  .attach-thumb img{width:100%; height:100%; object-fit:cover;}
+  .attach-name{
+    font-size:10.5px;
+    color:#5a6b6b;
+    margin-top:4px;
+    text-align:center;
+    white-space:nowrap;
+    overflow:hidden;
+    text-overflow:ellipsis;
+  }
+  .attach-remove{
+    position:absolute;
+    top:-6px; right:-6px;
+    width:20px; height:20px;
+    border-radius:50%;
+    background:var(--coral);
+    color:#fff;
+    border:2px solid var(--paper);
+    font-size:11px;
+    line-height:1;
+    cursor:pointer;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+  }
+  .attach-add-btn{
+    width:84px; height:84px;
+    border-radius:10px;
+    border:1.5px dashed var(--teal);
+    background:none;
+    color:var(--teal);
+    font-size:22px;
+    cursor:pointer;
+  }
+  .attach-hint{font-size:11.5px; color:#8a8375; margin:-4px 0 10px 0;}
+  .modal-actions{display:flex; gap:10px; margin-top:18px;}
+  .btn-primary{
+    flex:1;
+    background:var(--deep-teal);
+    color:var(--paper);
+    border:none;
+    padding:12px;
+    border-radius:10px;
+    font-weight:700;
+    font-size:14.5px;
+    cursor:pointer;
+  }
+  .btn-secondary{
+    background:none;
+    border:1.5px solid var(--line);
+    color:var(--ink);
+    padding:12px 16px;
+    border-radius:10px;
+    font-weight:600;
+    font-size:14.5px;
+    cursor:pointer;
+  }
+
+  .empty-state{
+    text-align:center;
+    color:#8a8375;
+    font-size:13.5px;
+    padding:26px 10px;
+    border:1.5px dashed var(--line);
+    border-radius:12px;
+  }
+
+  footer.fab-wrap{
+    position:fixed;
+    bottom:0; left:0; right:0;
+    display:flex;
+    justify-content:center;
+    pointer-events:none;
+    z-index:40;
+  }
+  .fab{
+    pointer-events:auto;
+    background:var(--gold);
+    color:#fff;
+    border:none;
+    width:100%;
+    max-width:640px;
+    padding:16px;
+    font-family:'Inter',sans-serif;
+    font-weight:700;
+    font-size:15px;
+    box-shadow:0 -4px 16px rgba(0,0,0,0.12);
+    cursor:pointer;
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="brand">
+      <h1>旅程帳本</h1>
+      <span class="stamp" id="tripDateRange">尚未安排</span>
+    </div>
+    <button id="installBtn" class="hidden" style="margin:10px 0 0 0; background:var(--gold); color:#fff; border:none; padding:9px 14px; border-radius:20px; font-family:'Inter',sans-serif; font-weight:700; font-size:13px; cursor:pointer;">📲 安裝到主畫面</button>
+    <input class="trip-name" id="tripNameInput" placeholder="幫這趟旅行取個名字…" />
+    <nav class="tabs">
+      <button class="tab-btn active" data-tab="itinerary">🗺️ 行程</button>
+      <button class="tab-btn" data-tab="expense">💰 記帳</button>
+    </nav>
+  </header>
+
+  <main>
+    <section id="itinerary-tab">
+      <div id="daysContainer"></div>
+      <button class="add-day-btn" id="addDayBtn">＋ 新增一天</button>
+    </section>
+
+    <section id="expense-tab" class="hidden">
+      <div class="section-title">成員</div>
+      <div class="members-row" id="membersChips"></div>
+      <div class="add-chip">
+        <input type="text" id="newMemberInput" placeholder="輸入姓名" maxlength="12">
+        <button id="addMemberBtn">加入</button>
+      </div>
+
+      <div class="section-title">結算總覽</div>
+      <div class="balance-card" id="balanceCard"></div>
+
+      <div class="section-title">該還誰多少錢</div>
+      <div class="balance-card" id="settleCard"></div>
+
+      <div class="section-title">花費明細</div>
+      <div id="expenseList"></div>
+      <button class="add-expense-btn" id="addExpenseBtn">＋ 新增花費</button>
+    </section>
+  </main>
+</div>
+
+<div id="modalRoot"></div>
+
+<script>
+/* ---------------- State & persistence ---------------- */
+/* 這是獨立安裝的 PWA，資料存在手機瀏覽器本機的 localStorage，
+   不會上傳到任何伺服器，只有這支手機、這個瀏覽器看得到。 */
+const STORAGE_KEY = 'trip-ledger-data';
+let state = {
+  tripName: '',
+  members: [],
+  days: [],
+  expenses: []
+};
+let activeTab = 'itinerary';
+
+function uid(){ return Math.random().toString(36).slice(2,10); }
+
+/* ---------------- IndexedDB: 附件檔案儲存 ---------------- */
+/* 附件的中繼資料(檔名、類型、大小)存在 state.days[].items[].attachments，
+   實際檔案內容(可能較大，如照片/PDF)存在 IndexedDB，避免超過 localStorage 容量上限 */
+const ATT_DB_NAME = 'trip-ledger-files';
+const ATT_STORE = 'attachments';
+function openAttDB(){
+  return new Promise((resolve, reject)=>{
+    const req = indexedDB.open(ATT_DB_NAME, 1);
+    req.onupgradeneeded = (e)=>{
+      const db = e.target.result;
+      if(!db.objectStoreNames.contains(ATT_STORE)){
+        db.createObjectStore(ATT_STORE, {keyPath:'id'});
+      }
+    };
+    req.onsuccess = ()=> resolve(req.result);
+    req.onerror = ()=> reject(req.error);
+  });
+}
+async function attPut(id, name, type, blob){
+  const db = await openAttDB();
+  return new Promise((resolve, reject)=>{
+    const tx = db.transaction(ATT_STORE, 'readwrite');
+    tx.objectStore(ATT_STORE).put({id, name, type, blob});
+    tx.oncomplete = ()=> resolve();
+    tx.onerror = ()=> reject(tx.error);
+  });
+}
+async function attGet(id){
+  const db = await openAttDB();
+  return new Promise((resolve, reject)=>{
+    const tx = db.transaction(ATT_STORE, 'readonly');
+    const req = tx.objectStore(ATT_STORE).get(id);
+    req.onsuccess = ()=> resolve(req.result || null);
+    req.onerror = ()=> reject(req.error);
+  });
+}
+async function attDelete(id){
+  const db = await openAttDB();
+  return new Promise((resolve, reject)=>{
+    const tx = db.transaction(ATT_STORE, 'readwrite');
+    tx.objectStore(ATT_STORE).delete(id);
+    tx.oncomplete = ()=> resolve();
+    tx.onerror = ()=> reject(tx.error);
+  });
+}
+function fileIcon(type, name){
+  if(type && type.startsWith('image/')) return '🖼️';
+  if(type === 'application/pdf' || /\.pdf$/i.test(name||'')) return '📄';
+  if(/\.(eml|msg)$/i.test(name||'') || type === 'message/rfc822') return '✉️';
+  return '📎';
+}
+function fmtBytes(bytes){
+  if(!bytes && bytes!==0) return '';
+  if(bytes < 1024) return bytes + ' B';
+  if(bytes < 1024*1024) return (bytes/1024).toFixed(0) + ' KB';
+  return (bytes/1024/1024).toFixed(1) + ' MB';
+}
+
+async function loadState(){
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if(raw){
+      const parsed = JSON.parse(raw);
+      state = Object.assign(state, parsed);
+    }
+  }catch(e){
+    console.log('沒有既有資料，使用預設空白狀態', e);
+  }
+  render();
+}
+
+let saveTimer = null;
+function saveState(){
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(()=>{
+    try{
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }catch(e){
+      console.error('儲存失敗', e);
+    }
+  }, 200);
+}
+
+/* ---------------- Helpers ---------------- */
+function fmt(n){
+  const v = Math.round(n*100)/100;
+  return (v<0?'-':'') + '$' + Math.abs(v).toLocaleString();
+}
+function mapsUrl(location){
+  return 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(location);
+}
+function memberName(id){
+  const m = state.members.find(x=>x.id===id);
+  return m ? m.name : '（已刪除成員）';
+}
+function weekdayLabel(dateStr){
+  if(!dateStr) return '';
+  const d = new Date(dateStr + 'T00:00:00');
+  if(isNaN(d)) return '';
+  const w = ['週日','週一','週二','週三','週四','週五','週六'];
+  return w[d.getDay()];
+}
+function updateDateRangeStamp(){
+  const dates = state.days.map(d=>d.date).filter(Boolean).sort();
+  const el = document.getElementById('tripDateRange');
+  if(dates.length===0){ el.textContent = '尚未安排'; return; }
+  el.textContent = dates.length===1 ? dates[0] : (dates[0] + ' → ' + dates[dates.length-1]);
+}
+
+/* ---------------- Balance calculation ---------------- */
+function computeBalances(){
+  const balances = {};
+  state.members.forEach(m => balances[m.id] = 0);
+  state.expenses.forEach(exp=>{
+    const participants = exp.splitAmong.filter(id => balances.hasOwnProperty(id));
+    if(participants.length===0) return;
+    const share = exp.amount / participants.length;
+    if(balances.hasOwnProperty(exp.paidBy)) balances[exp.paidBy] += exp.amount;
+    participants.forEach(id => balances[id] -= share);
+  });
+  return balances;
+}
+function simplifyDebts(balances){
+  const creditors = [];
+  const debtors = [];
+  Object.entries(balances).forEach(([id, v])=>{
+    if(v > 0.01) creditors.push({id, amt:v});
+    else if(v < -0.01) debtors.push({id, amt:-v});
+  });
+  creditors.sort((a,b)=>b.amt-a.amt);
+  debtors.sort((a,b)=>b.amt-a.amt);
+  const txns = [];
+  let i=0, j=0;
+  while(i<debtors.length && j<creditors.length){
+    const pay = Math.min(debtors[i].amt, creditors[j].amt);
+    txns.push({from:debtors[i].id, to:creditors[j].id, amt:pay});
+    debtors[i].amt -= pay;
+    creditors[j].amt -= pay;
+    if(debtors[i].amt < 0.01) i++;
+    if(creditors[j].amt < 0.01) j++;
+  }
+  return txns;
+}
+
+/* ---------------- Rendering ---------------- */
+function render(){
+  document.getElementById('tripNameInput').value = state.tripName || '';
+  updateDateRangeStamp();
+  renderDays();
+  renderMembers();
+  renderBalances();
+  renderExpenses();
+}
+
+function renderDays(){
+  const container = document.getElementById('daysContainer');
+  container.innerHTML = '';
+  const sortedDays = [...state.days].sort((a,b)=> (a.date||'').localeCompare(b.date||''));
+  if(sortedDays.length===0){
+    container.innerHTML = '<div class="empty-state">還沒有安排任何一天，點下方按鈕開始規劃行程吧！</div>';
+    return;
+  }
+  sortedDays.forEach(day=>{
+    const card = document.createElement('div');
+    card.className = 'day-card';
+
+    const head = document.createElement('div');
+    head.className = 'day-head';
+    head.innerHTML = `
+      <div>
+        <input type="date" value="${day.date||''}" data-day="${day.id}" class="day-date-input">
+        <span class="day-label">${weekdayLabel(day.date)}</span>
+      </div>
+      <button class="icon-btn danger" data-del-day="${day.id}" title="刪除這一天">✕</button>
+    `;
+    card.appendChild(head);
+
+    const items = [...day.items].sort((a,b)=> (a.time||'').localeCompare(b.time||''));
+    items.forEach(item=>{
+      const row = document.createElement('div');
+      row.className = 'item-row';
+      row.innerHTML = `
+        <div class="item-time">${item.time||'--:--'}</div>
+        <div class="item-body">
+          <div class="item-title">${escapeHtml(item.title||'（未命名行程）')}</div>
+          ${item.location ? `<div class="item-loc">📍 ${escapeHtml(item.location)}</div>` : ''}
+          ${item.note ? `<div class="item-note">${escapeHtml(item.note)}</div>` : ''}
+          ${item.attachments && item.attachments.length ? `<div class="item-attach-badge" data-edit-item="${day.id}:${item.id}">📎 ${item.attachments.length} 個附件</div>` : ''}
+        </div>
+        <div class="item-actions">
+          ${item.location ? `<a class="nav-link" target="_blank" rel="noopener" href="${mapsUrl(item.location)}">🧭 導航</a>` : ''}
+          <div class="row-mini-actions">
+            <button class="icon-btn" data-edit-item="${day.id}:${item.id}" title="編輯">✎</button>
+            <button class="icon-btn danger" data-del-item="${day.id}:${item.id}" title="刪除">✕</button>
+          </div>
+        </div>
+      `;
+      card.appendChild(row);
+    });
+
+    const addBtn = document.createElement('button');
+    addBtn.className = 'add-item-btn';
+    addBtn.textContent = '＋ 新增行程項目';
+    addBtn.dataset.addItem = day.id;
+    card.appendChild(addBtn);
+
+    container.appendChild(card);
+  });
+}
+
+function renderMembers(){
+  const wrap = document.getElementById('membersChips');
+  wrap.innerHTML = '';
+  if(state.members.length===0){
+    wrap.innerHTML = '<div class="empty-state" style="width:100%;">先加入一起旅行的成員，才能開始分帳</div>';
+    return;
+  }
+  state.members.forEach(m=>{
+    const chip = document.createElement('div');
+    chip.className = 'chip';
+    chip.innerHTML = `${escapeHtml(m.name)} <button data-del-member="${m.id}" title="移除">✕</button>`;
+    wrap.appendChild(chip);
+  });
+}
+
+function renderBalances(){
+  const balances = computeBalances();
+  const card = document.getElementById('balanceCard');
+  card.innerHTML = '';
+  if(state.members.length===0){
+    card.innerHTML = '<div class="empty-state">尚無成員資料</div>';
+  } else {
+    state.members.forEach(m=>{
+      const v = balances[m.id] || 0;
+      const cls = v > 0.01 ? 'amt-pos' : (v < -0.01 ? 'amt-neg' : 'amt-zero');
+      const label = v > 0.01 ? '應收回' : (v < -0.01 ? '應付出' : '已結清');
+      const row = document.createElement('div');
+      row.className = 'balance-row';
+      row.innerHTML = `<span class="balance-name">${escapeHtml(m.name)}</span><span class="${cls}">${label} ${fmt(Math.abs(v))}</span>`;
+      card.appendChild(row);
+    });
+  }
+
+  const settleCard = document.getElementById('settleCard');
+  settleCard.innerHTML = '';
+  const txns = simplifyDebts(balances);
+  if(txns.length===0){
+    settleCard.innerHTML = '<div class="empty-state">目前帳務已結清 🎉</div>';
+  } else {
+    txns.forEach(t=>{
+      const row = document.createElement('div');
+      row.className = 'settle-row';
+      row.innerHTML = `<span>${escapeHtml(memberName(t.from))}</span><span class="settle-arrow">→</span><span>${escapeHtml(memberName(t.to))}</span><span class="settle-amt">${fmt(t.amt)}</span>`;
+      settleCard.appendChild(row);
+    });
+  }
+}
+
+function renderExpenses(){
+  const list = document.getElementById('expenseList');
+  list.innerHTML = '';
+  if(state.expenses.length===0){
+    list.innerHTML = '<div class="empty-state">還沒有任何花費紀錄</div>';
+    return;
+  }
+  const sorted = [...state.expenses].sort((a,b)=> (b.date||'').localeCompare(a.date||''));
+  sorted.forEach(exp=>{
+    const row = document.createElement('div');
+    row.className = 'expense-row';
+    const splitNames = exp.splitAmong.map(memberName).join('、');
+    row.innerHTML = `
+      <div class="expense-top">
+        <div>
+          <div class="expense-desc">${escapeHtml(exp.desc||'未命名花費')}</div>
+          <div class="expense-meta">${escapeHtml(memberName(exp.paidBy))} 先付　·　由 ${escapeHtml(splitNames||'無人')} 均分</div>
+        </div>
+        <div class="expense-amt">${fmt(exp.amount)}</div>
+      </div>
+      <div class="expense-bottom">
+        <span class="expense-date">${exp.date||''}</span>
+        <div class="row-mini-actions">
+          <button class="icon-btn" data-edit-expense="${exp.id}" title="編輯">✎</button>
+          <button class="icon-btn danger" data-del-expense="${exp.id}" title="刪除">✕</button>
+        </div>
+      </div>
+    `;
+    list.appendChild(row);
+  });
+}
+
+function escapeHtml(str){
+  const d = document.createElement('div');
+  d.textContent = str;
+  return d.innerHTML;
+}
+
+/* ---------------- Modals ---------------- */
+function openModal(html){
+  const root = document.getElementById('modalRoot');
+  root.innerHTML = `<div class="overlay" id="overlayEl"><div class="modal">${html}</div></div>`;
+  document.getElementById('overlayEl').addEventListener('click', (e)=>{
+    if(e.target.id === 'overlayEl') closeModal();
+  });
+}
+function closeModal(){
+  document.getElementById('modalRoot').innerHTML = '';
+}
+
+function openItemModal(dayId, itemId){
+  const day = state.days.find(d=>d.id===dayId);
+  const item = itemId ? day.items.find(i=>i.id===itemId) : null;
+
+  // 附件狀態：existing = 已存在 IndexedDB 的附件中繼資料；staged = 這次新選但尚未儲存的檔案
+  let existingAtts = item && item.attachments ? item.attachments.slice() : [];
+  let staged = []; // {id, name, type, size, file}
+  let removedExistingIds = [];
+
+  openModal(`
+    <h3>${item ? '編輯行程項目' : '新增行程項目'}</h3>
+    <div class="field"><label>時間</label><input type="time" id="f-time" value="${item?item.time||'':''}"></div>
+    <div class="field"><label>行程名稱</label><input type="text" id="f-title" placeholder="例如：清水寺參拜" value="${item?escapeHtml(item.title||''):''}"></div>
+    <div class="field"><label>地點（用於 Google 地圖導航）</label><input type="text" id="f-location" placeholder="例如：京都府京都市東山区清水1丁目294" value="${item?escapeHtml(item.location||''):''}"></div>
+    <div class="field"><label>備註</label><textarea id="f-note" rows="2" placeholder="門票、注意事項等">${item?escapeHtml(item.note||''):''}</textarea></div>
+    <div class="field">
+      <label>附件（照片、截圖、Email、PDF 等）</label>
+      <div class="attach-hint">檔案存在你的手機本機，不會上傳到雲端</div>
+      <div class="attach-list" id="attachList"></div>
+      <button type="button" class="attach-add-btn" id="attachAddBtn">＋</button>
+      <input type="file" id="f-attach" multiple style="display:none">
+    </div>
+    <div class="modal-actions">
+      <button class="btn-secondary" id="cancelBtn">取消</button>
+      <button class="btn-primary" id="saveBtn">儲存</button>
+    </div>
+  `);
+
+  const listEl = document.getElementById('attachList');
+
+  async function renderAttachList(){
+    listEl.innerHTML = '';
+    // 已存在的附件（從 IndexedDB 取縮圖）
+    for(const att of existingAtts){
+      const card = document.createElement('div');
+      card.className = 'attach-card';
+      card.innerHTML = `
+        <div class="attach-thumb" data-view-existing="${att.id}">${fileIcon(att.type, att.name)}</div>
+        <div class="attach-name">${escapeHtml(att.name||'')}</div>
+        <div class="attach-remove" data-remove-existing="${att.id}">✕</div>
+      `;
+      listEl.appendChild(card);
+      if(att.type && att.type.startsWith('image/')){
+        attGet(att.id).then(rec=>{
+          if(rec && rec.blob){
+            const url = URL.createObjectURL(rec.blob);
+            const thumb = card.querySelector('.attach-thumb');
+            thumb.innerHTML = `<img src="${url}" alt="">`;
+          }
+        }).catch(()=>{});
+      }
+    }
+    // 這次新加入、尚未儲存的檔案
+    staged.forEach(s=>{
+      const card = document.createElement('div');
+      card.className = 'attach-card';
+      card.innerHTML = `
+        <div class="attach-thumb" data-view-staged="${s.id}">${fileIcon(s.type, s.name)}</div>
+        <div class="attach-name">${escapeHtml(s.name)}</div>
+        <div class="attach-remove" data-remove-staged="${s.id}">✕</div>
+      `;
+      listEl.appendChild(card);
+      if(s.type && s.type.startsWith('image/')){
+        const url = URL.createObjectURL(s.file);
+        card.querySelector('.attach-thumb').innerHTML = `<img src="${url}" alt="">`;
+      }
+    });
+  }
+  renderAttachList();
+
+  document.getElementById('attachAddBtn').addEventListener('click', ()=>{
+    document.getElementById('f-attach').click();
+  });
+  document.getElementById('f-attach').addEventListener('change', (e)=>{
+    const files = Array.from(e.target.files || []);
+    files.forEach(file=>{
+      staged.push({id: uid(), name: file.name, type: file.type, size: file.size, file});
+    });
+    e.target.value = '';
+    renderAttachList();
+  });
+
+  listEl.addEventListener('click', (e)=>{
+    const rmExisting = e.target.closest('[data-remove-existing]');
+    if(rmExisting){
+      const id = rmExisting.dataset.removeExisting;
+      removedExistingIds.push(id);
+      existingAtts = existingAtts.filter(a=>a.id!==id);
+      renderAttachList();
+      return;
+    }
+    const rmStaged = e.target.closest('[data-remove-staged]');
+    if(rmStaged){
+      staged = staged.filter(s=>s.id!==rmStaged.dataset.removeStaged);
+      renderAttachList();
+      return;
+    }
+    const viewExisting = e.target.closest('[data-view-existing]');
+    if(viewExisting){
+      openAttachmentViewer(viewExisting.dataset.viewExisting, null);
+      return;
+    }
+    const viewStaged = e.target.closest('[data-view-staged]');
+    if(viewStaged){
+      const s = staged.find(x=>x.id===viewStaged.dataset.viewStaged);
+      if(s) openAttachmentViewer(null, s);
+      return;
+    }
+  });
+
+  document.getElementById('cancelBtn').onclick = closeModal;
+  document.getElementById('saveBtn').onclick = async ()=>{
+    const time = document.getElementById('f-time').value;
+    const title = document.getElementById('f-title').value.trim();
+    const location = document.getElementById('f-location').value.trim();
+    const note = document.getElementById('f-note').value.trim();
+    if(!title){ alert('請輸入行程名稱'); return; }
+
+    const saveBtn = document.getElementById('saveBtn');
+    saveBtn.disabled = true;
+    saveBtn.textContent = '儲存中…';
+
+    try{
+      // 寫入新附件到 IndexedDB
+      for(const s of staged){
+        await attPut(s.id, s.name, s.type, s.file);
+      }
+      // 刪除被移除的附件
+      for(const id of removedExistingIds){
+        await attDelete(id);
+      }
+      const finalAttachments = existingAtts.concat(
+        staged.map(s=>({id:s.id, name:s.name, type:s.type, size:s.size}))
+      );
+
+      if(item){
+        item.time = time; item.title = title; item.location = location; item.note = note;
+        item.attachments = finalAttachments;
+      } else {
+        day.items.push({id: uid(), time, title, location, note, attachments: finalAttachments});
+      }
+      saveState();
+      closeModal();
+      render();
+    }catch(err){
+      console.error(err);
+      alert('附件儲存失敗，請再試一次');
+      saveBtn.disabled = false;
+      saveBtn.textContent = '儲存';
+    }
+  };
+}
+
+function openAttachmentViewer(existingId, stagedFile){
+  const show = (name, type, blob)=>{
+    const url = URL.createObjectURL(blob);
+    let bodyHtml;
+    if(type && type.startsWith('image/')){
+      bodyHtml = `<img src="${url}" style="width:100%; border-radius:10px; display:block;">`;
+    } else if(type === 'application/pdf' || /\.pdf$/i.test(name||'')){
+      bodyHtml = `<iframe src="${url}" style="width:100%; height:60vh; border:1px solid var(--line); border-radius:10px;"></iframe>`;
+    } else {
+      bodyHtml = `<div class="empty-state">此檔案類型無法直接預覽，請下載後開啟</div>`;
+    }
+    openModal(`
+      <h3>${escapeHtml(name||'附件')}</h3>
+      ${bodyHtml}
+      <div class="modal-actions">
+        <button class="btn-secondary" id="closeViewerBtn">關閉</button>
+        <a class="btn-primary" style="text-align:center; text-decoration:none;" href="${url}" download="${escapeHtml(name||'file')}">下載檔案</a>
+      </div>
+    `);
+    document.getElementById('closeViewerBtn').onclick = closeModal;
+  };
+
+  if(stagedFile){
+    show(stagedFile.name, stagedFile.type, stagedFile.file);
+  } else if(existingId){
+    attGet(existingId).then(rec=>{
+      if(rec) show(rec.name, rec.type, rec.blob);
+      else alert('找不到這個附件（可能已被移除）');
+    });
+  }
+}
+
+function openExpenseModal(expenseId){
+  const exp = expenseId ? state.expenses.find(e=>e.id===expenseId) : null;
+  if(state.members.length===0){
+    alert('請先在成員區加入至少一位成員');
+    return;
+  }
+  const paidBy = exp ? exp.paidBy : state.members[0].id;
+  const splitAmong = exp ? exp.splitAmong.slice() : state.members.map(m=>m.id);
+  const today = new Date().toISOString().slice(0,10);
+
+  openModal(`
+    <h3>${exp ? '編輯花費' : '新增花費'}</h3>
+    <div class="field"><label>項目名稱</label><input type="text" id="f-desc" placeholder="例如：晚餐、車票" value="${exp?escapeHtml(exp.desc||''):''}"></div>
+    <div class="field"><label>金額</label><input type="number" id="f-amount" placeholder="0" min="0" step="1" value="${exp?exp.amount:''}"></div>
+    <div class="field"><label>日期</label><input type="date" id="f-date" value="${exp?exp.date||today:today}"></div>
+    <div class="field">
+      <label>誰先付的錢</label>
+      <select id="f-paidby">
+        ${state.members.map(m=>`<option value="${m.id}" ${m.id===paidBy?'selected':''}>${escapeHtml(m.name)}</option>`).join('')}
+      </select>
+    </div>
+    <div class="field">
+      <label>由誰均分這筆花費</label>
+      <div class="split-grid" id="splitGrid">
+        ${state.members.map(m=>`<div class="split-opt ${splitAmong.includes(m.id)?'on':''}" data-mid="${m.id}">${escapeHtml(m.name)}</div>`).join('')}
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-secondary" id="cancelBtn">取消</button>
+      <button class="btn-primary" id="saveBtn">儲存</button>
+    </div>
+  `);
+
+  document.querySelectorAll('#splitGrid .split-opt').forEach(el=>{
+    el.addEventListener('click', ()=> el.classList.toggle('on'));
+  });
+  document.getElementById('cancelBtn').onclick = closeModal;
+  document.getElementById('saveBtn').onclick = ()=>{
+    const desc = document.getElementById('f-desc').value.trim();
+    const amount = parseFloat(document.getElementById('f-amount').value);
+    const date = document.getElementById('f-date').value;
+    const paidByVal = document.getElementById('f-paidby').value;
+    const chosen = [...document.querySelectorAll('#splitGrid .split-opt.on')].map(el=>el.dataset.mid);
+    if(!desc){ alert('請輸入項目名稱'); return; }
+    if(!amount || amount<=0){ alert('請輸入有效金額'); return; }
+    if(chosen.length===0){ alert('請至少選擇一位分攤者'); return; }
+    if(exp){
+      exp.desc=desc; exp.amount=amount; exp.date=date; exp.paidBy=paidByVal; exp.splitAmong=chosen;
+    } else {
+      state.expenses.push({id:uid(), desc, amount, date, paidBy:paidByVal, splitAmong:chosen});
+    }
+    saveState();
+    closeModal();
+    render();
+  };
+}
+
+/* ---------------- Event delegation ---------------- */
+document.querySelectorAll('.tab-btn').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    activeTab = btn.dataset.tab;
+    document.querySelectorAll('.tab-btn').forEach(b=>b.classList.toggle('active', b===btn));
+    document.getElementById('itinerary-tab').classList.toggle('hidden', activeTab!=='itinerary');
+    document.getElementById('expense-tab').classList.toggle('hidden', activeTab!=='expense');
+  });
+});
+
+document.getElementById('tripNameInput').addEventListener('input', (e)=>{
+  state.tripName = e.target.value;
+  saveState();
+});
+
+document.getElementById('addDayBtn').addEventListener('click', ()=>{
+  const last = [...state.days].sort((a,b)=>(a.date||'').localeCompare(b.date||'')).pop();
+  let nextDate = new Date().toISOString().slice(0,10);
+  if(last && last.date){
+    const d = new Date(last.date + 'T00:00:00');
+    d.setDate(d.getDate()+1);
+    nextDate = d.toISOString().slice(0,10);
+  }
+  state.days.push({id: uid(), date: nextDate, items: []});
+  saveState();
+  render();
+});
+
+document.getElementById('addMemberBtn').addEventListener('click', addMember);
+document.getElementById('newMemberInput').addEventListener('keydown', (e)=>{
+  if(e.key === 'Enter') addMember();
+});
+function addMember(){
+  const input = document.getElementById('newMemberInput');
+  const name = input.value.trim();
+  if(!name) return;
+  state.members.push({id: uid(), name});
+  input.value = '';
+  saveState();
+  render();
+}
+
+document.getElementById('addExpenseBtn').addEventListener('click', ()=> openExpenseModal(null));
+
+document.getElementById('daysContainer').addEventListener('click', (e)=>{
+  const addItem = e.target.closest('[data-add-item]');
+  if(addItem){ openItemModal(addItem.dataset.addItem, null); return; }
+
+  const delDay = e.target.closest('[data-del-day]');
+  if(delDay){
+    if(confirm('確定要刪除這一天的所有行程嗎？')){
+      state.days = state.days.filter(d=>d.id!==delDay.dataset.delDay);
+      saveState(); render();
+    }
+    return;
+  }
+
+  const editItem = e.target.closest('[data-edit-item]');
+  if(editItem){
+    const [dayId, itemId] = editItem.dataset.editItem.split(':');
+    openItemModal(dayId, itemId);
+    return;
+  }
+
+  const delItem = e.target.closest('[data-del-item]');
+  if(delItem){
+    const [dayId, itemId] = delItem.dataset.delItem.split(':');
+    const day = state.days.find(d=>d.id===dayId);
+    day.items = day.items.filter(i=>i.id!==itemId);
+    saveState(); render();
+    return;
+  }
+});
+
+document.getElementById('daysContainer').addEventListener('change', (e)=>{
+  if(e.target.classList.contains('day-date-input')){
+    const day = state.days.find(d=>d.id===e.target.dataset.day);
+    day.date = e.target.value;
+    saveState();
+    render();
+  }
+});
+
+document.getElementById('membersChips').addEventListener('click', (e)=>{
+  const del = e.target.closest('[data-del-member]');
+  if(del){
+    const id = del.dataset.delMember;
+    if(confirm('移除這位成員？相關花費分帳紀錄仍會保留，但不會再算入他的名字。')){
+      state.members = state.members.filter(m=>m.id!==id);
+      saveState(); render();
+    }
+  }
+});
+
+document.getElementById('expenseList').addEventListener('click', (e)=>{
+  const edit = e.target.closest('[data-edit-expense]');
+  if(edit){ openExpenseModal(edit.dataset.editExpense); return; }
+  const del = e.target.closest('[data-del-expense]');
+  if(del){
+    if(confirm('確定要刪除這筆花費紀錄嗎？')){
+      state.expenses = state.expenses.filter(x=>x.id!==del.dataset.delExpense);
+      saveState(); render();
+    }
+  }
+});
+
+/* ---------------- Init ---------------- */
+loadState();
+
+/* ---------------- PWA: Service Worker registration ---------------- */
+if('serviceWorker' in navigator){
+  window.addEventListener('load', ()=>{
+    navigator.serviceWorker.register('sw.js').catch(err=>{
+      console.log('Service worker 註冊失敗（不影響一般使用）', err);
+    });
+  });
+}
+
+/* ---------------- PWA: 安裝提示按鈕 ---------------- */
+let deferredInstallPrompt = null;
+window.addEventListener('beforeinstallprompt', (e)=>{
+  e.preventDefault();
+  deferredInstallPrompt = e;
+  const btn = document.getElementById('installBtn');
+  if(btn) btn.classList.remove('hidden');
+});
+document.addEventListener('DOMContentLoaded', ()=>{
+  const btn = document.getElementById('installBtn');
+  if(btn){
+    btn.addEventListener('click', async ()=>{
+      if(!deferredInstallPrompt) return;
+      deferredInstallPrompt.prompt();
+      await deferredInstallPrompt.userChoice;
+      deferredInstallPrompt = null;
+      btn.classList.add('hidden');
+    });
+  }
+});
+</script>
+</body>
+</html>
